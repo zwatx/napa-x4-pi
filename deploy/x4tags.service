@@ -1,4 +1,4 @@
-# Template: deploy/install.sh fills in @USER@ and @REPO@ and installs it as /etc/systemd/system/x4tags.service.
+# deploy/install.sh fills in the account and paths before installing this unit.
 [Unit]
 Description=x4tags: AprilTags from an Insta360 X4 360-degree webcam stream
 # Don't wait for the network: the NetworkTables client keeps retrying until the robot is up.
@@ -8,8 +8,9 @@ StartLimitIntervalSec=0
 [Service]
 User=@USER@
 SupplementaryGroups=video
-WorkingDirectory=@REPO@
-ExecStart=@REPO@/.venv/bin/x4tags --config /etc/x4tags.toml
+WorkingDirectory=@WORK_DIR@
+# env execs the entry point, allowing paths with characters systemd rejects in argv[0].
+ExecStart=:/usr/bin/env @EXECUTABLE@ --config /etc/x4tags.toml
 # x4tags tells systemd when it's running, and pings it every second (also while it waits for the camera): if it
 # hangs for 15 s it is restarted.
 Type=notify

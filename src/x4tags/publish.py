@@ -13,6 +13,7 @@ import time
 import numpy as np
 
 from . import __version__
+from .config import networktables_endpoint
 from .results import FrameResult
 
 log = logging.getLogger(__name__)
@@ -160,7 +161,8 @@ class NetworkTablesPublisher(Publisher):
         """``server``: a team number ("1234"), or a host ("10.12.34.2", "localhost"), optionally ":port"."""
         import ntcore  # optional dependency: pip install "napa-x4-pi[nt]"
 
-        self._nt, self._server, self._table, self._client_name = ntcore, str(server), table, client_name
+        self._host, self._port = networktables_endpoint(str(server))
+        self._nt, self._table, self._client_name = ntcore, table, client_name
         self._now = ntcore._now  # NT's local clock, microseconds (the time base set(value, time) expects)
         self._connected, self._status = False, "starting"
         self._start()
@@ -170,12 +172,10 @@ class NetworkTablesPublisher(Publisher):
         self.inst = nt.NetworkTableInstance.create()
         self.inst.addConnectionListener(False, self._on_connection)
         self.inst.startClient4(self._client_name)
-        host, _, port = self._server.partition(":")
-        port = int(port) if port else 0  # 0: NT4's default port
-        if host.isdigit():
-            self.inst.setServerTeam(int(host), port)
+        if isinstance(self._host, int):
+            self.inst.setServerTeam(self._host, self._port)
         else:
-            self.inst.setServer(host, port)
+            self.inst.setServer(self._host, self._port)
         t = self.inst.getTable(self._table)
         self.tags = t.getDoubleArrayTopic("tags").publish()
         self.field_pose = t.getDoubleArrayTopic("field_pose").publish()

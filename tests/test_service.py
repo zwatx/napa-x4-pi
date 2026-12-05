@@ -73,6 +73,25 @@ def test_bad_settings_and_missing_files_end_with_one_line_and_78(tmp_path, mjpeg
     assert "Traceback" not in caplog.text
 
 
+def test_config_check_validates_layout_and_detector_without_running_service(tmp_path, monkeypatch, caplog):
+    def start(*args, **kwargs):
+        pytest.fail("configuration check started a camera or publisher")
+
+    monkeypatch.setattr(app, "X4Webcam", start)
+    monkeypatch.setattr(app, "make_publishers", start)
+    path = tmp_path / "x4tags.toml"
+    args = ["--config", str(path), "--check-config"]
+    path.write_text("[output]\nprint = true\n")
+    assert app.main(args) == 0
+    path.write_text(f'[field]\nlayout = "{tmp_path / "missing.json"}"\n')
+    assert app.main(args) == 78
+    path.write_text('[detector]\nfamily = "bad-family"\n')
+    assert app.main(args) == 78
+    path.write_text('[output]\nnt_server = "localhost:bad"\n')
+    assert app.main(args) == 78
+    assert all(text in caplog.text for text in ("missing.json", "[detector]", "nt_server"))
+
+
 def test_replays_a_recorded_mjpeg(mjpeg):
     rx = _udp()
     cfg = config.load(None)

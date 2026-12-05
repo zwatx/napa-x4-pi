@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.16)
+project(x4_preview LANGUAGES CXX)
+set(CAMERA_SDK_ROOT "" CACHE PATH "Extracted official Linux CameraSDK bundle")
+if(NOT EXISTS "${CAMERA_SDK_ROOT}/include/camera/camera.h" OR
+   NOT EXISTS "${CAMERA_SDK_ROOT}/lib/libCameraSDK.so")
+  message(FATAL_ERROR "Set CAMERA_SDK_ROOT to an extracted Linux CameraSDK bundle for the target architecture")
+endif()
+find_package(Threads REQUIRED)
+add_library(CameraSDK SHARED IMPORTED)
+set_target_properties(CameraSDK PROPERTIES
+  IMPORTED_LOCATION "${CAMERA_SDK_ROOT}/lib/libCameraSDK.so"
+  INTERFACE_INCLUDE_DIRECTORIES "${CAMERA_SDK_ROOT}/include")
+add_executable(x4-live-packets live_packets.cc)
+target_link_libraries(x4-live-packets PRIVATE CameraSDK Threads::Threads)
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(packet-queue-fixture packet_queue_fixture.cc)
+  target_link_libraries(packet-queue-fixture PRIVATE CameraSDK Threads::Threads)
+  add_test(NAME packet-queue COMMAND packet-queue-fixture)
+endif()
