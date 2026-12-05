@@ -220,7 +220,7 @@ class Status:
             p.status(text)
 
 
-def _build(cfg: config_mod.Config):
+def _build(cfg: config_mod.Config, *, check_only: bool = False):
     """(detector, localizer or None, publishers) from the settings; StartupError for what retrying can't fix."""
     det_cfg = cfg.detector
     try:
@@ -230,23 +230,30 @@ def _build(cfg: config_mod.Config):
                                  family=det_cfg.family, **{"camera_gamma": det_cfg.camera_gamma, **det_cfg.extra})
     except (TypeError, ValueError) as e:
         raise StartupError(f"[detector]: {e}") from e
-    localizer = None
-    if cfg.field.layout:
-        try:
-            layout = FieldLayout.load(cfg.field.layout)
-        except (OSError, ValueError) as e:
-            raise StartupError(f"[field] layout {cfg.field.layout}: {e}") from e
-        localizer = FieldLocalizer(layout, cfg.tags.size_m, cfg.mount, cfg.field.max_rms_px, cfg.field.min_tags,
-                                   corner_noise_px=cfg.field.corner_noise_px, max_xy_std_m=cfg.field.max_xy_std_m)
-        log.info("field layout %s: %d tags", cfg.field.layout, len(layout.tags))
     try:
-        publishers = [Guarded(p) for p in make_publishers(cfg.output)]
-    except ImportError as e:
+        localizer = None
+        if cfg.field.layout:
+            try:
+                layout = FieldLayout.load(cfg.field.layout)
+            except (OSError, ValueError) as e:
+                raise StartupError(f"[field] layout {cfg.field.layout}: {e}") from e
+            localizer = FieldLocalizer(layout, cfg.tags.size_m, cfg.mount, cfg.field.max_rms_px, cfg.field.min_tags,
+                                       corner_noise_px=cfg.field.corner_noise_px, max_xy_std_m=cfg.field.max_xy_std_m)
+            log.info("field layout %s: %d tags", cfg.field.layout, len(layout.tags))
+        try:
+            if check_only:
+                if cfg.output.nt_server:
+                    __import__("ntcore")
+                publishers = []
+            else:
+                publishers = [Guarded(p) for p in make_publishers(cfg.output)]
+        except ImportError as e:
+            raise StartupError(f"[output] nt_server needs pyntcore: pip install 'napa-x4-pi[nt]' ({e})") from e
+        except ValueError as e:
+            raise StartupError(f"[output]: {e}") from e
+    except Exception:
         detector.close()
-        raise StartupError(f"[output] nt_server needs pyntcore: pip install 'napa-x4-pi[nt]' ({e})") from e
-    except ValueError as e:
-        detector.close()
-        raise StartupError(f"[output]: {e}") from e
+        raise
     return detector, localizer, publishers
 
 
@@ -370,6 +377,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="x4tags", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", help="TOML settings (see config.example.toml)")
+    ap.add_argument("--check-config", action="store_true", help="validate settings and field layout without capture")
     ap.add_argument("--print", action="store_true", help="also print one JSON line per frame")
     ap.add_argument("--replay", help="MJPEG file or image folder instead of the camera")
     ap.add_argument("--loop", action="store_true", help="loop the replay")
@@ -388,6 +396,15 @@ def main(argv=None) -> int:
     except (OSError, ValueError, tomllib.TOMLDecodeError) as e:
         log.error("settings %s: %s", a.config, e)
         return 78  # EX_CONFIG: systemd retries with a growing delay, so a fixed file is picked up
+    if a.check_config:
+        try:
+            detector, _, _ = _build(cfg, check_only=True)
+        except StartupError as e:
+            log.error("%s", e)
+            return 78
+        detector.close()
+        log.info("settings valid: %s", a.config or "defaults")
+        return 0
     if a.print:
         cfg.output.print = True
     out = cfg.output

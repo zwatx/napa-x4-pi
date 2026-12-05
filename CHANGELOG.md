@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+- Install the webcam service from a wheel, with an offline wheelhouse for the Pi. Wheels include the systemd
+  unit, installer, and example configuration.
+- Run `x4tags --check-config` to validate settings and the field layout without opening a camera or starting outputs.
+- Run `x4tags-sdk-preview` to diagnose wired SDK H.264 capture or replay. Live capture uses a separately built
+  helper and an operator-supplied Insta360 Camera SDK.
+
 ## 0.2.0 (2026-11-24)
 
 First release tested with a live X4 on a Raspberry Pi 5, against tags at known places on a monitor.

@@ -57,6 +57,12 @@ Every 10 s the log shows the frame rate, decode and detect times, tags per frame
 whether the frame clock is on and the CPU temperature. On the robot side, open AdvantageScope or OutlineViewer and
 look under `/x4tags`.
 
+For a Pi without Internet access, follow the [wheelhouse install](docs/DEPLOYMENT.md). Use
+`x4tags --config /etc/x4tags.toml --check-config` before restarting after a settings change.
+
+The [USB Camera SDK diagnostic](sdk/README.md) captures the X4's two unstitched fisheye images in Control with
+Android mode. Use it for preview decoding and timing experiments. The `x4tags` service uses Webcam mode.
+
 ## Camera setup
 
 **Webcam mode.** Connect the X4 and choose Webcam on its USB menu. It then shows up as an ordinary UVC camera, and

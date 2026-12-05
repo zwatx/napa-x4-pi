@@ -24,7 +24,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install ".[nt,test]"
+      - run: python -m pip install build
+      - run: python -m build
+      - run: |
+          wheels=(dist/*.whl)
+          python -m pip install "${wheels[0]}[nt,sdk,test]"
+      - run: x4tags --config "$(python -c 'import sys; print(sys.prefix)')/share/napa-x4-pi/config.example.toml" --check-config
+      - run: x4tags-sdk-preview --help
       - run: python -m pytest -q
 
   lint:

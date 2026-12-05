@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "napa-x4-pi"
-version = "0.2.0"
+version = "0.3.0"
 description = "AprilTags from an Insta360 X4's 360-degree webcam stream on a Raspberry Pi, with NAPA"
 readme = "README.md"
 license = "GPL-3.0-only"
@@ -18,14 +18,23 @@ dependencies = [
 
 [project.optional-dependencies]
 nt = ["pyntcore>=2026.2.2,<2027"]  # each season's pyntcore is a new major version: check it, then raise this
+sdk = ["av>=14"]
 test = ["pytest>=8"]
 lint = ["ruff>=0.17"]
 
 [project.scripts]
 x4tags = "x4tags.app:main"
+x4tags-sdk-preview = "x4tags.sdk_preview:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.data-files]
+"share/napa-x4-pi" = ["config.example.toml"]
+"share/napa-x4-pi/deploy" = ["deploy/install.sh", "deploy/x4tags.service"]
+
+[tool.setuptools.package-data]
+x4tags = ["sdk_h264_headers.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

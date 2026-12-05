@@ -187,6 +187,8 @@ def _check_values(b: dict) -> None:
     for ok, what, expected in checks:
         if not ok:
             raise ValueError(f"{what}: expected {expected}")
+    if out.nt_server:
+        networktables_endpoint(out.nt_server)
     named = {f.name for f in fields(DetectorConfig)} | {"mode", "view_margin", "max_view_px", "min_view_px"}
     clash = named & set(det.extra)
     if clash:
@@ -197,3 +199,16 @@ def _host_port(text: str) -> bool:
     host, sep, port = text.rpartition(":")
     ipv4_or_name = host and not any(c in host for c in ":[]")
     return bool(sep and ipv4_or_name and port.isdigit() and 0 < int(port) < 65536)
+
+
+def networktables_endpoint(server: str) -> tuple[str | int, int]:
+    """Parse the team number or hostname and optional NT4 port."""
+    host, _, port = server.partition(":")
+    try:
+        address = int(host) if host.isascii() and host.isdigit() else host
+        number = int(port) if port else 0  # NT4's default port
+        if host and 0 <= number <= 65535 and (isinstance(address, str) or address <= 2**32 - 1):
+            return address, number
+    except ValueError:
+        pass
+    raise ValueError(f"[output] nt_server = {server!r}: expected a team number or hostname with optional :port")

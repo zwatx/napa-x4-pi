@@ -1,0 +1,4 @@
+include config.example.toml
+include deploy/install.sh deploy/x4tags.service
+include docs/DEPLOYMENT.md
+include sdk/CMakeLists.txt sdk/README.md sdk/live_packets.cc sdk/packets.h sdk/packet_queue_fixture.cc
